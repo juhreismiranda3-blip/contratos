@@ -12,7 +12,7 @@ import { Menu } from "lucide-react";
 import { T, FONTS, LOGO_DATA_URI } from "./lib/tokens";
 import { isManagerProfile } from "./lib/format";
 import { LIFECYCLE_AGUARDANDO_PREENCHIMENTO } from "./lib/constants";
-import { api, ApiError, getToken, getStoredUser, clearSession } from "./api/client";
+import { api, ApiError, getToken, getStoredUser, clearSession } from "./api";
 
 import { Toast } from "./components/primitives";
 import { Sidebar } from "./components/Sidebar";
