@@ -41,24 +41,45 @@ def list_contracts(published_only: bool = True, db: Session = Depends(get_db), c
 
 @router.post("", response_model=ContractOut, status_code=status.HTTP_201_CREATED)
 def create_contract(payload: ContractCreate, db: Session = Depends(get_db), current: User = Depends(get_current_user)):
-    """Cadastro direto (atalho da Qualidade/Administrador) — não passa pelo fluxo de solicitação/concordância."""
+    """Elaboração direta (atalho da Qualidade/Administrador) — não passa pelo fluxo de solicitação/concordância.
+
+    Um contrato intersetorial pode envolver vários setores cliente e vários setores fornecedor.
+    A Qualidade entra automaticamente pelo perfil de quem cadastra (não é um campo do formulário)."""
     if is_manager_profile(current):
         raise HTTPException(status_code=403, detail="Gestor solicita contrato via /contract-requests; cadastro direto é só da Qualidade/Administrador.")
     owner = db.query(User).get(payload.owner_id)
     if not owner:
         raise HTTPException(status_code=404, detail="Responsável não encontrado.")
 
+    client_sectors = [s for s in (payload.client_sectors or []) if s]
+    supplier_sectors = [s for s in (payload.supplier_sectors or []) if s]
+    if not client_sectors:
+        raise HTTPException(status_code=400, detail="Selecione ao menos um setor cliente.")
+    involved = list(dict.fromkeys(client_sectors + supplier_sectors))  # união preservando ordem
+
     contract = Contract(
-        name=payload.name, client=payload.client, supplier=payload.supplier, criticality=payload.criticality,
-        objective=payload.objective, owner_id=payload.owner_id, lifecycle_status="Rascunho",
-        involved_sectors=payload.involved_sectors,
+        name=payload.name,
+        client=", ".join(client_sectors), supplier=", ".join(supplier_sectors),
+        client_sectors=client_sectors, supplier_sectors=supplier_sectors,
+        criticality=payload.criticality, objective=payload.objective, owner_id=owner.id,
+        lifecycle_status=payload.status or "Rascunho", involved_sectors=involved,
     )
     db.add(contract)
     db.flush()
-    db.add_all([
-        ContractParticipant(contract_id=contract.id, profile="Cliente", user_id=owner.id),
-        ContractParticipant(contract_id=contract.id, profile="Qualidade", user_id=current.id),
-    ])
+
+    # Participantes (responsáveis pela ciência): dono + selecionados do lado cliente/fornecedor,
+    # e a Qualidade automaticamente (perfil de quem cadastra). Dedup por (usuário, perfil).
+    seen = set()
+    participants = [(owner.id, "Cliente")]
+    participants += [(uid, "Cliente") for uid in (payload.science_client_ids or [])]
+    participants += [(uid, "Fornecedor") for uid in (payload.science_supplier_ids or [])]
+    participants += [(current.id, "Qualidade")]
+    for uid, profile in participants:
+        if not uid or (uid, profile) in seen or not db.query(User).get(uid):
+            continue
+        seen.add((uid, profile))
+        db.add(ContractParticipant(contract_id=contract.id, profile=profile, user_id=uid))
+
     db.add(ContractHistoryEntry(contract_id=contract.id, type="Criação", description="Contrato cadastrado no sistema.", user_name=current.full_name))
     db.commit()
     db.refresh(contract)

@@ -113,6 +113,33 @@ export function Modal({ title, onClose, children, width = 480 }) {
 }
 export const inputStyle = { width: "100%", padding: "9px 11px", borderRadius: 9, border: `1px solid ${T.border}`, fontSize: 13.5, fontFamily: "inherit", color: T.text, boxSizing: "border-box", background: "#FBFCFE" };
 
+/** Seletor de múltiplos itens: um dropdown que adiciona chips removíveis. options: [{value,label}]. value: array. */
+export function ChipMultiSelect({ options, value, onChange, placeholder = "Adicionar…", disabled }) {
+  const selected = value || [];
+  const available = options.filter((o) => !selected.includes(o.value));
+  const labelOf = (v) => options.find((o) => o.value === v)?.label ?? v;
+  return (
+    <div>
+      <select value="" disabled={disabled || !available.length}
+        onChange={(e) => { if (e.target.value) onChange([...selected, e.target.value]); }}
+        style={{ ...inputStyle, cursor: available.length ? "pointer" : "default", opacity: available.length ? 1 : 0.6 }}>
+        <option value="">{available.length ? placeholder : "Nada mais a adicionar"}</option>
+        {available.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+      {selected.length > 0 && (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
+          {selected.map((v) => (
+            <span key={v} style={{ display: "inline-flex", alignItems: "center", gap: 6, background: T.primaryLight, color: T.primary, border: `1px solid ${T.border}`, borderRadius: 999, padding: "4px 10px", fontSize: 12.5, fontWeight: 600 }}>
+              {labelOf(v)}
+              <button type="button" onClick={() => onChange(selected.filter((x) => x !== v))} style={{ background: "none", border: "none", cursor: "pointer", color: T.primary, display: "flex", padding: 0 }}><X size={12} /></button>
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export const labelStyle = { display: "block", fontSize: 12.5, fontWeight: 600, color: T.textMuted, marginBottom: 5 };
 export function Field({ label, children }) { return <div style={{ marginBottom: 14 }}><label style={labelStyle}>{label}</label>{children}</div>; }
 export function PrimaryButton({ children, style, ...rest }) { return <button style={{ background: T.primary, color: "#fff", border: "none", borderRadius: 9, padding: "9px 16px", fontSize: 13.5, fontWeight: 600, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 7, ...style }} {...rest}>{children}</button>; }

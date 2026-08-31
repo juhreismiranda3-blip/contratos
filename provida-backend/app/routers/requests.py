@@ -101,6 +101,7 @@ def decide(request_id: str, decision: str, payload: ContractRequestDecision,
                 name=req.name, client=req.requester_sector, supplier=req.supplier, criticality=req.criticality,
                 objective=req.objective, owner_id=req.requested_by_id, lifecycle_status="Aguardando preenchimento",
                 involved_sectors=[req.requester_sector, req.other_sector],
+                client_sectors=[req.requester_sector], supplier_sectors=[req.other_sector],
                 part1_name=req.requester_sector, part2_name=req.other_sector, process_name=req.name,
             )
             db.add(contract)

@@ -81,6 +81,7 @@ export function mapContract(c) {
     objective: c.objective, owner: c.owner_name, ownerId: c.owner_id,
     lifecycleStatus: c.lifecycle_status, version: c.version,
     involvedSectors: c.involved_sectors ?? [], documentCode: c.document_code ?? "",
+    clientSectors: c.client_sectors ?? [], supplierSectors: c.supplier_sectors ?? [],
     status: c.status,
     processName: c.process_name ?? "", keyword: c.keyword ?? "", meetingDate: c.meeting_date ?? "",
     part1Name: c.part1_name ?? "", part1Location: c.part1_location ?? "", part2Name: c.part2_name ?? "",

@@ -83,13 +83,18 @@ class SLAOut(BaseModel):
 
 # ---------- Contract ----------
 class ContractCreate(BaseModel):
+    """Elaboração direta de contrato intersetorial (atalho da Qualidade/Administrador).
+    Um contrato pode ter vários setores cliente e vários setores fornecedor. A Qualidade
+    entra automaticamente pelo perfil de quem cadastra — não é um campo do formulário."""
     name: str
-    client: str = ""
-    supplier: str = ""
     criticality: str = "Média"
     objective: str = ""
     owner_id: str
-    involved_sectors: list[str] = []
+    status: str = "Rascunho"
+    client_sectors: list[str] = []
+    supplier_sectors: list[str] = []
+    science_client_ids: list[str] = []      # responsáveis pela ciência — lado cliente
+    science_supplier_ids: list[str] = []    # responsáveis pela ciência — lado fornecedor
 
 
 class ContractOut(BaseModel):
@@ -104,6 +109,8 @@ class ContractOut(BaseModel):
     lifecycle_status: str
     version: str
     involved_sectors: list[str]
+    client_sectors: list[str] = []
+    supplier_sectors: list[str] = []
     document_code: str
 
 

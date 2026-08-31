@@ -168,6 +168,10 @@ def seed(force: bool = False):
             ncs = c.pop("non_conformities")
             participants = c.pop("participants")
             acks = c.pop("acknowledgments")
+            # Deriva os setores cliente/fornecedor a partir de involved_sectors (primeiro = cliente, resto = fornecedor).
+            involved = c.get("involved_sectors", [])
+            c.setdefault("client_sectors", involved[:1])
+            c.setdefault("supplier_sectors", involved[1:])
             contract = Contract(lifecycle_status="Vigente", **c)
             db.add(contract)
             db.flush()

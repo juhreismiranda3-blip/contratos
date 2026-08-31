@@ -1,12 +1,12 @@
 /* Página Contratos (Qualidade/Admin) + modais de novo contrato e solicitação. */
 import React, { useState } from "react";
-import { Plus, Search } from "lucide-react";
+import { Plus, Search, RotateCcw, ShieldCheck } from "lucide-react";
 import { T } from "../lib/tokens";
 import { enrichContracts, sortEnriched } from "../lib/analytics";
-import { Card, Modal, Field, PrimaryButton, GhostButton, inputStyle } from "../components/primitives";
+import { Card, Modal, Field, PrimaryButton, GhostButton, inputStyle, ChipMultiSelect } from "../components/primitives";
 import { ContractsTable, SortSelect } from "../components/tables";
 
-export function ContractsPage({ contracts, alerts, users, goToContract, onCreate }) {
+export function ContractsPage({ contracts, alerts, users, currentUser, goToContract, onCreate }) {
   const [q, setQ] = useState("");
   const [showNew, setShowNew] = useState(false);
   const [sortBy, setSortBy] = useState("critico");
@@ -27,33 +27,87 @@ export function ContractsPage({ contracts, alerts, users, goToContract, onCreate
         <SortSelect value={sortBy} onChange={setSortBy} />
       </div>
       <Card style={{ overflow: "hidden" }}><ContractsTable contracts={filtered} onOpen={goToContract} /></Card>
-      {showNew && <NewContractModal users={users} onClose={() => setShowNew(false)} onCreate={(c) => { onCreate(c); setShowNew(false); }} />}
+      {showNew && <NewContractModal users={users} currentUser={currentUser} onClose={() => setShowNew(false)} onCreate={(c) => { onCreate(c); setShowNew(false); }} />}
     </div>
   );
 }
 
-export function NewContractModal({ users = [], onClose, onCreate }) {
+/** Elaboração direta de um contrato intersetorial (atalho da Qualidade).
+    Vários setores cliente e fornecedor; a Qualidade entra automaticamente pelo perfil. */
+export function NewContractModal({ users = [], currentUser, onClose, onCreate }) {
   const candidates = users.filter((u) => u.status === "Ativo");
-  const [form, setForm] = useState({ name: "", client: "", supplier: "", criticality: "Média", objective: "", ownerId: candidates[0]?.id || "", involvedSectors: "" });
+  // Setores conhecidos = setor principal de cada pessoa ativa (lista única, ordenada).
+  const sectorOptions = [...new Set(candidates.map((u) => u.setorPrincipal).filter(Boolean))].sort()
+    .map((s) => ({ value: s, label: s }));
+  const peopleOptions = candidates.map((u) => ({ value: u.id, label: `${u.fullName} · ${u.setorPrincipal}` }));
+
+  const [form, setForm] = useState({
+    name: "", criticality: "Média", status: "Rascunho", objective: "",
+    ownerId: candidates[0]?.id || "", clientSectors: [], supplierSectors: [],
+    scienceClientIds: [], scienceSupplierIds: [],
+  });
   const [error, setError] = useState("");
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const setVal = (k) => (v) => setForm((f) => ({ ...f, [k]: v }));
+
+  /** Preenche os responsáveis pela ciência com as pessoas dos setores escolhidos. */
+  const fillFromSectors = () => setForm((f) => ({
+    ...f,
+    scienceClientIds: candidates.filter((u) => f.clientSectors.includes(u.setorPrincipal)).map((u) => u.id),
+    scienceSupplierIds: candidates.filter((u) => f.supplierSectors.includes(u.setorPrincipal)).map((u) => u.id),
+  }));
+
   const submit = () => {
-    if (!form.name.trim() || !form.client.trim() || !form.supplier.trim() || !form.ownerId) { setError("Preencha nome, cliente, fornecedor e responsável."); return; }
+    if (!form.name.trim()) { setError("Informe o nome do contrato."); return; }
+    if (!form.clientSectors.length) { setError("Selecione ao menos um setor cliente."); return; }
+    if (!form.ownerId) { setError("Selecione o dono do contrato."); return; }
     onCreate({
-      name: form.name.trim(), client: form.client.trim(), supplier: form.supplier.trim(), criticality: form.criticality,
+      name: form.name.trim(), criticality: form.criticality, status: form.status,
       objective: form.objective.trim(), owner_id: form.ownerId,
-      involved_sectors: form.involvedSectors.split(",").map((s) => s.trim()).filter(Boolean),
+      client_sectors: form.clientSectors, supplier_sectors: form.supplierSectors,
+      science_client_ids: form.scienceClientIds, science_supplier_ids: form.scienceSupplierIds,
     });
   };
+
+  const qualityLabel = currentUser ? `${currentUser.fullName} · Gestão da Qualidade` : "Gestão da Qualidade";
+
   return (
-    <Modal title="Novo contrato" onClose={onClose}>
-      <Field label="Nome do contrato"><input style={inputStyle} value={form.name} onChange={set("name")} placeholder="Ex.: Suprimento de Materiais Médico-Hospitalares" /></Field>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}><Field label="Setor cliente"><input style={inputStyle} value={form.client} onChange={set("client")} placeholder="Ex.: Farmácia Central" /></Field><Field label="Fornecedor"><input style={inputStyle} value={form.supplier} onChange={set("supplier")} placeholder="Ex.: Fornecedor Ltda" /></Field></div>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}><Field label="Criticidade"><select style={inputStyle} value={form.criticality} onChange={set("criticality")}><option>Alta</option><option>Média</option><option>Baixa</option></select></Field><Field label="Responsável"><select style={inputStyle} value={form.ownerId} onChange={set("ownerId")}>{candidates.map((u) => <option key={u.id} value={u.id}>{u.fullName} · {u.setorPrincipal}</option>)}</select></Field></div>
-      <Field label="Setores envolvidos (separados por vírgula)"><input style={inputStyle} value={form.involvedSectors} onChange={set("involvedSectors")} placeholder="Ex.: Farmácia, Almoxarifado" /></Field>
-      <Field label="Objetivo"><textarea style={{ ...inputStyle, minHeight: 70, resize: "vertical" }} value={form.objective} onChange={set("objective")} placeholder="Descreva o objetivo do contrato" /></Field>
+    <Modal title="Novo Contrato" onClose={onClose} width={560}>
+      <Field label="1. Nome do Contrato"><input style={inputStyle} value={form.name} onChange={set("name")} placeholder="Ex.: Suprimento de Materiais Médico-Hospitalares" /></Field>
+
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+        <Field label="2. Setores Cliente"><ChipMultiSelect options={sectorOptions} value={form.clientSectors} onChange={setVal("clientSectors")} placeholder="Adicionar setor cliente…" /></Field>
+        <Field label="2. Setores Fornecedor"><ChipMultiSelect options={sectorOptions} value={form.supplierSectors} onChange={setVal("supplierSectors")} placeholder="Adicionar setor fornecedor…" /></Field>
+      </div>
+
+      <Field label="3. Dono do Contrato *">
+        <select style={inputStyle} value={form.ownerId} onChange={set("ownerId")}>
+          <option value="">Não definido</option>
+          {candidates.map((u) => <option key={u.id} value={u.id}>{u.fullName} · {u.setorPrincipal}</option>)}
+        </select>
+      </Field>
+
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+        <Field label="4. Criticidade"><select style={inputStyle} value={form.criticality} onChange={set("criticality")}><option>Alta</option><option>Média</option><option>Baixa</option></select></Field>
+        <Field label="4. Status do Contrato"><select style={inputStyle} value={form.status} onChange={set("status")}><option>Rascunho</option><option>Vigente</option></select></Field>
+      </div>
+
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
+        <span style={{ fontSize: 13.5, fontWeight: 700, color: T.text }}>5. Responsáveis pela Ciência</span>
+        <GhostButton onClick={fillFromSectors} style={{ padding: "6px 11px", fontSize: 12 }}><RotateCcw size={13} /> Atualizar conforme setores</GhostButton>
+      </div>
+      <Field label="Clientes"><ChipMultiSelect options={peopleOptions} value={form.scienceClientIds} onChange={setVal("scienceClientIds")} placeholder="Adicionar cliente…" /></Field>
+      <Field label="Fornecedor"><ChipMultiSelect options={peopleOptions} value={form.scienceSupplierIds} onChange={setVal("scienceSupplierIds")} placeholder="Adicionar fornecedor…" /></Field>
+      <Field label="Qualidade">
+        <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "9px 11px", borderRadius: 9, border: `1px dashed ${T.border}`, background: T.primaryLight, fontSize: 12.5, color: T.primary, fontWeight: 600 }}>
+          <ShieldCheck size={15} /> {qualityLabel} <span style={{ color: T.textMuted, fontWeight: 500 }}>· definido automaticamente pelo perfil</span>
+        </div>
+      </Field>
+
+      <Field label="6. Objetivo (opcional)"><textarea style={{ ...inputStyle, minHeight: 70, resize: "vertical" }} value={form.objective} onChange={set("objective")} placeholder="Descreva o objetivo do contrato" /></Field>
+
       {error && <div style={{ color: T.bad, fontSize: 12.5, marginBottom: 12 }}>{error}</div>}
-      <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 6 }}><GhostButton onClick={onClose}>Cancelar</GhostButton><PrimaryButton onClick={submit}>Criar contrato</PrimaryButton></div>
+      <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 6 }}><GhostButton onClick={onClose}>Cancelar</GhostButton><PrimaryButton onClick={submit}>Criar</PrimaryButton></div>
     </Modal>
   );
 }

@@ -175,7 +175,7 @@ export default function App() {
         <div style={{ maxWidth: 1080, margin: "0 auto", padding: "28px 22px 60px" }}>
           {effectiveView === "dashboard" && <Dashboard contracts={publishedContracts} alerts={alerts} requests={requests} pendencias={pendencias} goToContract={goToContract} goToAlert={goToAlert} goToRequest={goToRequest} filter={dashFilter} setFilter={setDashFilter} currentUser={currentUser} />}
           {effectiveView === "my-contracts" && <MyContractsPage contracts={contracts} allAlerts={alerts} requests={requests} pendencias={pendencias} users={directory} goToContract={goToContract} goToAlert={goToAlert} goToRequest={goToRequest} onCreateRequest={createRequest} currentUser={currentUser} isManager={isManager} />}
-          {effectiveView === "contracts" && <ContractsPage contracts={publishedContracts} alerts={alerts} users={directory} goToContract={goToContract} onCreate={createContract} />}
+          {effectiveView === "contracts" && <ContractsPage contracts={publishedContracts} alerts={alerts} users={directory} currentUser={currentUser} goToContract={goToContract} onCreate={createContract} />}
           {effectiveView === "users" && <UsersPage users={users} onUpdate={updateUser} onCreate={createUser} onReset={resetPassword} showToast={showToast} />}
           {effectiveView === "detail" && selected && <ContractDetail contract={selected} onBack={() => setView(isManager ? "my-contracts" : "contracts")} onFill={fillContract} onAddSla={addSla} onAddResult={addResult} onAddNc={addNc} onAck={acknowledge} contractAlerts={alerts} goToAlert={goToAlert} showToast={showToast} currentUser={currentUser} isManager={isManager} />}
           {effectiveView === "alert-detail" && selectedAlert && (

@@ -70,6 +70,8 @@ def contract_detail_out_dict(c: Contract) -> dict:
         "owner_name": c.owner.full_name if c.owner else "—",
         "lifecycle_status": c.lifecycle_status, "version": c.version,
         "involved_sectors": c.involved_sectors or [], "document_code": c.document_code,
+        "client_sectors": (c.client_sectors or ([c.client] if c.client else [])),
+        "supplier_sectors": (c.supplier_sectors or ([c.supplier] if c.supplier else [])),
         "status": get_contract_status(slas_for_status),
         "process_name": c.process_name, "keyword": c.keyword, "meeting_date": c.meeting_date,
         "part1_name": c.part1_name, "part1_location": c.part1_location, "part2_name": c.part2_name,

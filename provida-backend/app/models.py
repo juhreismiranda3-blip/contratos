@@ -51,6 +51,11 @@ class Contract(Base):
     version = Column(String, default="1.0")
     involved_sectors = Column(JSON, default=list)
 
+    # Um contrato intersetorial pode envolver vários setores de cada lado.
+    # client/supplier (string) ficam como rótulo legível; as listas são a fonte de verdade.
+    client_sectors = Column(JSON, default=list)     # setores cliente
+    supplier_sectors = Column(JSON, default=list)   # setores fornecedor
+
     # Preenchidos pelo responsável após aprovação da Qualidade — ver ContractFillForm no front.
     process_name = Column(String, default="")
     keyword = Column(String, default="")
