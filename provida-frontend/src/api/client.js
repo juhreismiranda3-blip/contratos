@@ -32,6 +32,15 @@ export class ApiError extends Error {
   constructor(message, status) { super(message); this.status = status; }
 }
 
+/** Dispara o download de um Blob no navegador. */
+export function triggerDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 async function request(path, { method = "GET", body, params } = {}) {
   const url = new URL(BASE_URL + path);
   if (params) Object.entries(params).forEach(([k, v]) => { if (v !== undefined && v !== null) url.searchParams.set(k, v); });
@@ -160,6 +169,14 @@ export const api = {
   decideRequest: (id, decision, comment) => request(`/contract-requests/${id}/decide`, { method: "POST", params: { decision }, body: { comment } }),
 
   listPendencias: () => request("/pendencias").then((ps) => ps.map(mapPendencia)),
+
+  async exportExcel() {
+    const res = await fetch(BASE_URL + "/export/excel", { headers: { Authorization: `Bearer ${getToken()}` } });
+    if (res.status === 401) { clearSession(); throw new ApiError("Sessão expirada. Entre novamente.", 401); }
+    if (!res.ok) throw new ApiError("Não foi possível exportar a planilha.", res.status);
+    const blob = await res.blob();
+    triggerDownload(blob, `provida-contratos-${new Date().toISOString().slice(0, 10)}.xlsx`);
+  },
 
   directory: () => request("/users/directory").then((us) => us.map(mapUser)),
   listUsers: () => request("/users").then((us) => us.map(mapUser)),

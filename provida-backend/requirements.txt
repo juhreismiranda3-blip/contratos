@@ -10,3 +10,4 @@ python-multipart>=0.0.9
 apscheduler>=3.10
 resend>=1.0
 python-dotenv>=1.0
+openpyxl>=3.1

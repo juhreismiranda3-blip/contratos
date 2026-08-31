@@ -187,6 +187,20 @@ export const api = {
     return delay(clone(r));
   },
 
+  async exportExcel() {
+    // Na prévia offline geramos um CSV simples (sem servidor) só para o botão funcionar.
+    const rows = [["Contrato", "Status", "Criticidade", "Setores Cliente", "Setores Fornecedor", "Dono", "Situação"]];
+    CONTRACTS.forEach((c) => rows.push([c.name, contractStatus(c), c.criticality, (c.clientSectors || []).join(" / "), (c.supplierSectors || []).join(" / "), c.owner, c.lifecycleStatus]));
+    const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("\n");
+    const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "provida-contratos-previa.csv";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return delay({});
+  },
+
   listPendencias: () => delay(pendencias(CURRENT).map(clone)),
   directory: () => delay(USERS.map(clone)),
   listUsers: () => delay(USERS.map(clone)),

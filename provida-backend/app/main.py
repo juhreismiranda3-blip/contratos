@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.database import Base, engine
 from app.config import settings
 from app.scheduler import start_scheduler, run_alert_sync, run_revision_reminders
-from app.routers import auth, users, contracts, alerts, requests as requests_router, pendencias
+from app.routers import auth, users, contracts, alerts, requests as requests_router, pendencias, export
 
 logging.basicConfig(level=logging.INFO)
 
@@ -36,6 +36,7 @@ app.include_router(contracts.router)
 app.include_router(alerts.router)
 app.include_router(requests_router.router)
 app.include_router(pendencias.router)
+app.include_router(export.router)
 
 
 @app.get("/health")

@@ -1,12 +1,12 @@
 /* Página Contratos (Qualidade/Admin) + modais de novo contrato e solicitação. */
 import React, { useState } from "react";
-import { Plus, Search, RotateCcw, ShieldCheck } from "lucide-react";
+import { Plus, Search, RotateCcw, ShieldCheck, FileSpreadsheet } from "lucide-react";
 import { T } from "../lib/tokens";
 import { enrichContracts, sortEnriched } from "../lib/analytics";
 import { Card, Modal, Field, PrimaryButton, GhostButton, inputStyle, ChipMultiSelect } from "../components/primitives";
 import { ContractsTable, SortSelect } from "../components/tables";
 
-export function ContractsPage({ contracts, alerts, users, currentUser, goToContract, onCreate }) {
+export function ContractsPage({ contracts, alerts, users, currentUser, goToContract, onCreate, onExport }) {
   const [q, setQ] = useState("");
   const [showNew, setShowNew] = useState(false);
   const [sortBy, setSortBy] = useState("critico");
@@ -17,7 +17,10 @@ export function ContractsPage({ contracts, alerts, users, currentUser, goToContr
     <div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 18, flexWrap: "wrap" }}>
         <div><h1 className="font-heading" style={{ fontSize: 21, fontWeight: 800, color: T.text, margin: "0 0 3px" }}>Contratos</h1><p style={{ color: T.textMuted, fontSize: 13.5, margin: 0 }}>{contracts.length} contratos cadastrados.</p></div>
-        <PrimaryButton onClick={() => setShowNew(true)}><Plus size={16} /> Novo contrato</PrimaryButton>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {onExport && <GhostButton onClick={onExport}><FileSpreadsheet size={16} /> Exportar para Excel</GhostButton>}
+          <PrimaryButton onClick={() => setShowNew(true)}><Plus size={16} /> Novo contrato</PrimaryButton>
+        </div>
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 14, flexWrap: "wrap" }}>
         <div style={{ position: "relative", maxWidth: 380, flex: 1 }}>
