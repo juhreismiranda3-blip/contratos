@@ -8,12 +8,12 @@ troque só o corpo de `_send()` por uma chamada smtplib; o resto
 (templates, pontos de disparo) não muda.
 """
 import logging
-
-import resend
+import smtplib
+from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
 
 from app.config import settings
 
-resend.api_key = settings.RESEND_API_KEY
 logger = logging.getLogger("email")
 
 BRAND_PRIMARY = "#0E4F42"
@@ -21,19 +21,52 @@ BRAND_TEXT_MUTED = "#64748B"
 BRAND_BORDER = "#E4E9F0"
 
 
+def _resolve_provider() -> str:
+    """Decide como enviar: 'smtp', 'resend' ou 'dev' (só loga)."""
+    if settings.EMAIL_PROVIDER == "smtp":
+        return "smtp"
+    if settings.EMAIL_PROVIDER == "resend":
+        return "resend"
+    # auto
+    if settings.SMTP_HOST:
+        return "smtp"
+    if settings.RESEND_API_KEY:
+        return "resend"
+    return "dev"
+
+
+def _send_smtp(to: str, subject: str, html: str):
+    msg = MIMEMultipart("alternative")
+    msg["Subject"] = subject
+    msg["From"] = settings.EMAIL_FROM
+    msg["To"] = to
+    msg.attach(MIMEText(html, "html", "utf-8"))
+    with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=20) as server:
+        if settings.SMTP_USE_TLS:
+            server.starttls()
+        if settings.SMTP_USER:
+            server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
+        server.sendmail(settings.SMTP_USER or settings.EMAIL_FROM, [to], msg.as_string())
+    logger.info("E-mail enviado via SMTP para %s — %s", to, subject)
+
+
+def _send_resend(to: str, subject: str, html: str):
+    import resend
+    resend.api_key = settings.RESEND_API_KEY
+    return resend.Emails.send({"from": settings.EMAIL_FROM, "to": [to], "subject": subject, "html": html})
+
+
 def _send(to: str, subject: str, html: str):
-    if not settings.RESEND_API_KEY:
-        logger.warning("RESEND_API_KEY não configurada — e-mail NÃO enviado (modo dev). Assunto: %s", subject)
+    provider = _resolve_provider()
+    if provider == "dev":
+        logger.warning("Nenhum provedor de e-mail configurado (SMTP_HOST ou RESEND_API_KEY) — e-mail NÃO enviado (modo dev). Assunto: %s", subject)
         return None
     try:
-        return resend.Emails.send({
-            "from": settings.EMAIL_FROM,
-            "to": [to],
-            "subject": subject,
-            "html": html,
-        })
+        if provider == "smtp":
+            return _send_smtp(to, subject, html)
+        return _send_resend(to, subject, html)
     except Exception:
-        logger.exception("Falha ao enviar e-mail para %s", to)
+        logger.exception("Falha ao enviar e-mail (%s) para %s", provider, to)
         raise
 
 
