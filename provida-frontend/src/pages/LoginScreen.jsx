@@ -82,15 +82,16 @@ export function LoginScreen({ onLogin }) {
   const demoAccounts = DEMO_ACCOUNTS;
 
   return (
-    <div className="font-body" style={{ minHeight: 640, width: "100%", display: "flex", flexDirection: "column", fontFamily: "'Inter', sans-serif" }}>
+    <div className="font-body" style={{ minHeight: "100vh", width: "100%", display: "flex", flexDirection: "column", fontFamily: "'Inter', sans-serif" }}>
       <style>{FONTS}{`
         * { box-sizing: border-box; }
-        .login-hero { min-height: 260px; }
+        .login-hero { min-height: 300px; }
         .login-hero-content { padding: 40px 28px; }
-        @media (min-width: 860px) { .login-wrap { flex-direction: row !important; } .login-hero { width: 50%; min-height: 640px !important; } .login-hero-content { padding: 56px !important; } .login-panel { width: 50%; } .login-dots { display: grid !important; } }
+        .login-panel { flex: 1; }
+        @media (min-width: 860px) { .login-wrap { flex-direction: row !important; } .login-hero { width: 50%; flex: none; min-height: 100vh !important; } .login-hero-content { padding: 56px !important; } .login-panel { width: 50%; } .login-dots { display: grid !important; } }
       `}</style>
 
-      <div className="login-wrap" style={{ display: "flex", flexDirection: "column", width: "100%" }}>
+      <div className="login-wrap" style={{ display: "flex", flexDirection: "column", width: "100%", flex: 1, minHeight: "100vh" }}>
         {/* Painel esquerdo — ilustração do prédio */}
         <div className="login-hero" style={{ position: "relative", overflow: "hidden" }}>
           <BuildingIllustration />
